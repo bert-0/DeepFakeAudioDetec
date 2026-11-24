@@ -18,12 +18,17 @@
   {% else %}
   <div class="escolha-fonte">
     <label for="voz">Voz</label>
-    <select id="voz" name="voz">
+    <select id="voz" name="voz" data-referencias='{{ referencias|tojson }}'>
       {% for v in vozes %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
     </select>
     {% for f, nome in ferramentas.items() %}
     <label><input type="radio" name="ferramenta" value="{{ f }}" {{ 'checked' if loop.first }}> {{ nome }}</label>
     {% endfor %}
+  </div>
+  {# Só aparece para a voz que tem a original e a gravada. #}
+  <div class="escolha-fonte oculto" id="escolha-ref">
+    <label for="ref-clone">Referência</label>
+    <select id="ref-clone"></select>
   </div>
   <div class="centro" id="campos">
     <label for="frase" class="legenda">Frase que o clone vai falar (8 palavras ou mais)</label>
@@ -133,6 +138,17 @@
 (function () {
   var form = document.getElementById("form"), $ = function (id) { return document.getElementById(id); };
   if (!$("gerar")) return;
+  var refs = JSON.parse($("voz").getAttribute("data-referencias") || "{}");
+  function referencias() {
+    var opcoes = refs[$("voz").value] || [], sel = $("ref-clone");
+    sel.innerHTML = "";
+    opcoes.forEach(function (o) {
+      var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op);
+    });
+    $("escolha-ref").classList.toggle("oculto", opcoes.length < 2);
+  }
+  $("voz").addEventListener("change", referencias);
+  referencias();
   function ocupado(sim) {
     $("gerando").classList.toggle("oculto", !sim);
     $("campos").classList.toggle("oculto", sim);
@@ -143,7 +159,7 @@
     $("falha").classList.add("oculto");
     ocupado(true);
     fetch("/api/clonar", {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({voz: $("voz").value, frase: $("frase").value,
+      body: JSON.stringify({voz: $("voz").value, frase: $("frase").value, referencia: $("ref-clone").value || null,
         ferramenta: document.querySelector("input[name=ferramenta]:checked").value})})
       .then(function (r) { return r.json().then(function (d) { return {ok: r.ok, d: d}; }); })
       .then(function (x) {

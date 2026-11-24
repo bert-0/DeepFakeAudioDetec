@@ -62,7 +62,9 @@ def test_grava_so_vozes_autorizadas_mesmo_sem_referencia(tmp_path):
     assert [v.codigo for v in ler_vozes()] == ["L05"]
 
 
-def test_leitura_aprovada_vira_a_referencia_da_voz(tmp_path):
+def test_leitura_aprovada_entra_como_referencia_gravada(tmp_path):
+    import time
+
     from web.clonagem import ler_vozes
     from web.referencia import Gravador
 
@@ -81,11 +83,33 @@ def test_leitura_aprovada_vira_a_referencia_da_voz(tmp_path):
     assert sf.info(refs[0]).subtype == "PCM_16" and sf.info(gravacoes[0]).subtype == "PCM_24"
     dados = json.loads(lista.read_text(encoding="utf-8"))
     l07 = next(v for v in dados["vozes"] if v["codigo"] == "L07")
-    assert l07["referencia"] == str(refs[0].resolve()) and l07["clonagem_autorizada"]
+    assert l07["referencia"] == "data/vozes/referencias/L07.wav", "o caminho da original não muda"
+    assert l07["referencia_gravada"] == str(refs[0].resolve()) and l07["clonagem_autorizada"]
+    assert l07["referencia_gravada_em"] == time.strftime("%Y-%m-%d")
     assert dados["vozes"][0] == {"codigo": "L05", "referencia": str(tmp_path / "antiga.wav"),
                                  "clonagem_autorizada": True, "observacao": "x"}, "as outras vozes não mudam"
     assert dados["apagar_clones_ate"] == "2026-11-19"
-    assert [v.codigo for v in ler_vozes()] == ["L05", "L07"]
+    vozes = {v.codigo: v for v in ler_vozes()}
+    assert list(vozes) == ["L05", "L07"]
+    assert list(vozes["L07"].referencias()) == ["gravada"], "a L07 não tinha original: só a gravada"
+
+
+def test_gravar_quem_ja_tem_referencia_mantem_a_original(tmp_path):
+    from web.clonagem import ler_vozes
+    from web.referencia import Gravador
+
+    _lista(tmp_path)
+    antiga = tmp_path / "antiga.wav"
+    conteudo = antiga.read_bytes()
+    g = Gravador()
+    g.iniciar("L05", abrir=lambda: _MicrofoneFalso(_leitura()))
+    g.esperar(60)
+    assert g.estado()["resultado"]["ok"]
+    assert antiga.read_bytes() == conteudo, "a original fica intocada no disco"
+    l05 = next(v for v in ler_vozes() if v.codigo == "L05")
+    assert l05.referencia == antiga
+    assert l05.gravada.parent.resolve() == (tmp_path / "vozes" / "referencias").resolve()
+    assert [k for k, _ in l05.opcoes()] == ["original", "gravada"], "a original segue como padrão"
 
 
 def test_leitura_curta_pede_regravar_e_nao_guarda_nada(tmp_path):
@@ -180,6 +204,9 @@ def test_aba_clonar_grava_a_referencia(cliente):
     assert not estado["gravando"] and estado["resultado"]["ok"]
     formulario_do_clone = c.get("/clonar").text.split('id="referencia"')[0]
     assert 'value="L07"' in formulario_do_clone, "com a referência gravada, a L07 já pode ser clonada"
+    r = c.post("/api/clonar", json={"voz": "L07", "referencia": "original",
+                                    "frase": "uma frase de teste com oito palavras ao todo"})
+    assert r.status_code == 400, "a L07 não tem original"
 
 
 def test_gravar_nao_disputa_o_microfone_com_o_ao_vivo_nem_com_o_clone(cliente, monkeypatch):

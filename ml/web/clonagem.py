@@ -40,16 +40,40 @@ class ErroClonagem(RuntimeError):
 
 @dataclass(frozen=True)
 class Voz:
+    """`referencia`: a original, a dos testes da demonstração. `gravada`: a última
+    gravada pela aba Clonar, que entra como opção e não substitui a original."""
+
     codigo: str
-    referencia: Path
+    referencia: Path | None
+    gravada: Path | None = None
+    gravada_em: str = ""
+
+    def referencias(self) -> dict[str, Path]:
+        """As que existem; a primeira é a usada quando a página não escolhe."""
+        return {k: p for k, p in (("original", self.referencia), ("gravada", self.gravada)) if p}
+
+    def opcoes(self) -> list[tuple[str, str]]:
+        """(valor, nome na tela) de cada referência."""
+        data = "/".join(reversed(self.gravada_em.split("-"))) if self.gravada_em else ""
+        nomes = {"original": "original", "gravada": f"gravada em {data}" if data else "gravada"}
+        return [(k, nomes[k]) for k in self.referencias()]
 
 
 def caminho_vozes() -> Path:
     return Path(os.environ.get("DETECTOR_VOZES", RAIZ_ML / VOZES_PADRAO))
 
 
+def _arquivo(caminho: str | None) -> Path | None:
+    if not caminho:
+        return None
+    ref = Path(caminho)
+    if not ref.is_absolute():
+        ref = RAIZ_ML / ref
+    return ref if ref.is_file() else None
+
+
 def ler_vozes(caminho: str | Path | None = None) -> list[Voz]:
-    """As vozes autorizadas; arquivo ausente ou referência sumida ficam de fora."""
+    """As vozes autorizadas com alguma referência no disco; as outras ficam de fora."""
     caminho = Path(caminho or caminho_vozes())
     if not caminho.is_file():
         return []
@@ -58,11 +82,9 @@ def ler_vozes(caminho: str | Path | None = None) -> list[Voz]:
     for v in dados.get("vozes", []):
         if not v.get("clonagem_autorizada"):
             continue
-        ref = Path(v["referencia"])
-        if not ref.is_absolute():
-            ref = RAIZ_ML / ref
-        if ref.is_file():
-            vozes.append(Voz(codigo=str(v["codigo"]), referencia=ref))
+        original, gravada = _arquivo(v.get("referencia")), _arquivo(v.get("referencia_gravada"))
+        if original or gravada:
+            vozes.append(Voz(str(v["codigo"]), original, gravada, str(v.get("referencia_gravada_em") or "")))
     return vozes
 
 
@@ -105,16 +127,21 @@ def validar_frase(frase: str) -> str:
 
 
 def clonar(voz: Voz, frase: str, ferramenta: str, destino: Path | None = None,
-           tempo_maximo_s: int = TEMPO_MAXIMO_S) -> Path:
-    """Gera o clone numa pasta nova e devolve o WAV."""
+           tempo_maximo_s: int = TEMPO_MAXIMO_S, referencia: str | None = None) -> Path:
+    """Gera o clone numa pasta nova e devolve o WAV. `referencia`: "original" ou
+    "gravada"; sem ela, a primeira que a voz tiver."""
     if ferramenta not in FERRAMENTAS:
         raise ValueError(f"ferramenta desconhecida: {ferramenta}")
+    referencias = voz.referencias()
+    qual = referencia or next(iter(referencias), None)
+    if qual not in referencias:
+        raise ValueError(f"a voz {voz.codigo} não tem a referência {qual!r}")
     python = python_do_ambiente(FERRAMENTAS[ferramenta][1])
     if python is None:
         raise ErroClonagem(f"o ambiente conda '{FERRAMENTAS[ferramenta][1]}' não foi encontrado")
     destino = destino or pasta_clones() / f"clone_{time.strftime('%Y%m%d_%H%M%S')}_{ferramenta}_{voz.codigo}"
     destino.mkdir(parents=True, exist_ok=True)
-    cmd = [str(python), "-u", str(RAIZ_ML / "scripts" / "clonar_xtts.py"), "--referencia", str(voz.referencia),
+    cmd = [str(python), "-u", str(RAIZ_ML / "scripts" / "clonar_xtts.py"), "--referencia", str(referencias[qual]),
            "--texto", frase, "--saida", str(destino), "--ferramenta", ferramenta]
     log = destino / "clonagem.log"
     # Primeiro sem rede: a banca pode não ter internet, e com o cache completo as duas

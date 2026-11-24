@@ -6,8 +6,9 @@ pôr uma pessoa nova na lista continua à mão, depois de conferir o termo em pa
 WASAPI compartilhado, na taxa do dispositivo, sem o primeiro segundo), com as
 mesmas checagens; o preparo é o do `scripts/preparar_referencia.py`.
 
-Uma tentativa reprovada não guarda nada. A aprovada vira um arquivo novo, que passa
-a ser a referência da voz; a anterior fica onde estava.
+Uma tentativa reprovada não guarda nada. A aprovada vira um arquivo novo, que entra
+como a referência "gravada" da voz, escolhida na aba Clonar. A original (a dos testes
+da demonstração) não muda; de gravadas, vale a última, e as anteriores ficam no disco.
 """
 
 from __future__ import annotations
@@ -51,15 +52,15 @@ def vozes_para_gravar(caminho: str | Path | None = None) -> list[str]:
     return [str(v["codigo"]) for v in dados.get("vozes", []) if v.get("clonagem_autorizada")]
 
 
-def trocar_referencia(codigo: str, referencia: Path, caminho: str | Path | None = None) -> None:
-    """Aponta a voz para a referência nova, sem mexer em mais nada da lista."""
+def guardar_gravada(codigo: str, referencia: Path, caminho: str | Path | None = None) -> None:
+    """Põe a gravação como a referência gravada da voz, sem mexer em mais nada da lista."""
     caminho = Path(caminho or caminho_vozes())
     dados = json.loads(caminho.read_text(encoding="utf-8"))
     voz = next(v for v in dados["vozes"] if str(v["codigo"]) == codigo)
     try:
-        voz["referencia"] = referencia.resolve().relative_to(RAIZ_ML).as_posix()
+        voz["referencia_gravada"] = referencia.resolve().relative_to(RAIZ_ML).as_posix()
     except ValueError:
-        voz["referencia"] = str(referencia.resolve())
+        voz["referencia_gravada"] = str(referencia.resolve())
     voz["referencia_gravada_em"] = time.strftime("%Y-%m-%d")
     temporario = caminho.with_suffix(".tmp")
     temporario.write_text(json.dumps(dados, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -93,7 +94,7 @@ def concluir(codigo: str, wav: np.ndarray, taxa: int) -> dict:
     destino = pasta_vozes() / "referencias" / f"{codigo}_{marca}.wav"
     destino.parent.mkdir(parents=True, exist_ok=True)
     sf.write(destino, pronto, taxa, subtype="PCM_16")
-    trocar_referencia(codigo, destino)
+    guardar_gravada(codigo, destino)
     return {"ok": True, "voz": codigo, "fala_s": round(fala_s, 1),
             "duracao_s": round(len(pronto) / taxa, 1), "checagens": itens}
 

@@ -34,6 +34,16 @@ def _vozes(tmp_path, autorizada=True):
     return caminho
 
 
+def _com_gravada(lista, tmp_path):
+    """A L01 ganha uma referência gravada pela aba Clonar, além da original."""
+    gravada = tmp_path / "gravada.wav"
+    sf.write(gravada, np.zeros(16000, np.float32), 16000)
+    dados = json.loads(lista.read_text(encoding="utf-8"))
+    dados["vozes"][0].update(referencia_gravada=str(gravada), referencia_gravada_em="2026-11-23")
+    lista.write_text(json.dumps(dados), encoding="utf-8")
+    return gravada
+
+
 def _run_falso(chamadas, codigo=0, ambientes=None):
     def run(cmd, cwd=None, stdout=None, stderr=None, env=None, timeout=None):
         chamadas.append(cmd)
@@ -112,6 +122,38 @@ def test_clonar_chama_o_script_e_devolve_o_wav(tmp_path, monkeypatch):
     assert clonagem.validar_frase("  duas   palavras ") == "duas palavras"
 
 
+def test_clonar_com_a_referencia_escolhida(tmp_path, monkeypatch):
+    from web import clonagem
+
+    monkeypatch.setenv("DETECTOR_PYTHON_XTTS", sys.executable)
+    lista = _vozes(tmp_path)
+    gravada = _com_gravada(lista, tmp_path)
+    voz = clonagem.ler_vozes(lista)[0]
+    assert voz.opcoes() == [("original", "original"), ("gravada", "gravada em 23/11/2026")]
+    chamadas = []
+    monkeypatch.setattr(clonagem.subprocess, "run", _run_falso(chamadas))
+    frase = "uma frase de teste com oito palavras ao todo"
+    clonagem.clonar(voz, frase, "xtts", tmp_path / "a")
+    clonagem.clonar(voz, frase, "xtts", tmp_path / "b", referencia="gravada")
+    usadas = [cmd[cmd.index("--referencia") + 1] for cmd in chamadas]
+    assert usadas == [str(tmp_path / "ref.wav"), str(gravada)], "sem escolha, a original"
+    with pytest.raises(ValueError):
+        clonagem.clonar(voz, frase, "xtts", tmp_path / "c", referencia="outra")
+    assert len(chamadas) == 2, "referência inexistente não chega a rodar a ferramenta"
+
+
+def test_voz_so_com_a_gravada_entra_na_lista(tmp_path):
+    from web.clonagem import ler_vozes
+
+    lista = _vozes(tmp_path)
+    dados = json.loads(lista.read_text(encoding="utf-8"))
+    dados["vozes"][1]["referencia_gravada"] = str(tmp_path / "ref.wav")  # a L09 perdeu a original
+    lista.write_text(json.dumps(dados), encoding="utf-8")
+    vozes = {v.codigo: v for v in ler_vozes(lista)}
+    assert list(vozes) == ["L01", "L09"]
+    assert vozes["L09"].opcoes() == [("gravada", "gravada")]
+
+
 @pytest.fixture()
 def cliente(tmp_path, monkeypatch):
     config = load_config("configs/baseline.yaml")
@@ -154,6 +196,28 @@ def test_aba_clonar_gera_analisa_toca_e_apaga(cliente):
     assert len(pastas) == 1
     c.post("/historico/excluir", data={"ids": [analise]})
     assert not pastas[0].exists(), "o clone sai com o registro"
+
+
+def test_aba_clonar_escolhe_a_referencia_gravada(cliente, monkeypatch):
+    c, _, tmp_path = cliente
+    from web import clonagem
+
+    pagina = c.get("/clonar").text
+    assert "gravada em" not in pagina, "sem gravação, a tela fica como antes"
+    gravada = _com_gravada(tmp_path / "vozes.json", tmp_path)
+    pagina = c.get("/clonar").text
+    assert 'id="escolha-ref"' in pagina and "gravada em 23/11/2026" in pagina
+    chamadas = []
+    monkeypatch.setattr(clonagem.subprocess, "run", _run_falso(chamadas))
+    frase = "a biblioteca abre mais cedo para os alunos estudarem"
+    assert c.post("/api/clonar", json={"voz": "L01", "referencia": "outra", "frase": frase}).status_code == 400
+    r = c.post("/api/clonar", json={"voz": "L01", "referencia": "gravada", "frase": frase})
+    assert r.status_code == 200
+    assert chamadas[-1][chamadas[-1].index("--referencia") + 1] == str(gravada)
+    assert "Clone XTTS v2 de L01 (referência gravada)" in c.get(f"/analises/{r.json()['analise_id']}").text
+    r = c.post("/api/clonar", json={"voz": "L01", "frase": frase})
+    assert chamadas[-1][chamadas[-1].index("--referencia") + 1] == str(tmp_path / "ref.wav")
+    assert "referência gravada" not in c.get(f"/analises/{r.json()['analise_id']}").text
 
 
 def test_aba_clonar_recusa_o_que_nao_pode(cliente, monkeypatch):

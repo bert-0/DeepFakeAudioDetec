@@ -355,6 +355,8 @@ class PedidoClone(BaseModel):
     voz: str
     ferramenta: str = "xtts"
     frase: str
+    #: "original" ou "gravada"; sem ela, a primeira que a voz tiver.
+    referencia: str | None = None
 
 
 @app.get("/clonar", response_class=HTMLResponse)
@@ -366,6 +368,7 @@ def pagina_clonar(request: Request):
         print("[clonar] nenhuma voz autorizada (data/vozes/vozes_autorizadas.json)")
     return templates.TemplateResponse(request, "clonar.html", {
         "aba": "clonar", "vozes": [v.codigo for v in vozes], "ferramentas": ferramentas_disponiveis(),
+        "referencias": {v.codigo: v.opcoes() for v in vozes},
         "vozes_gravar": vozes_para_gravar(), "texto_referencia": texto_referencia()})
 
 
@@ -379,6 +382,9 @@ def api_clonar(pedido: PedidoClone):
     voz = next((v for v in ler_vozes() if v.codigo == pedido.voz), None)
     if voz is None:
         raise HTTPException(400, "Essa voz não está entre as autorizadas.")
+    qual = pedido.referencia or next(iter(voz.referencias()))
+    if qual not in voz.referencias():
+        raise HTTPException(400, "Essa referência não existe para essa voz.")
     if pedido.ferramenta not in ferramentas_disponiveis():
         raise HTTPException(400, "Ferramenta de clonagem indisponível neste computador.")
     try:
@@ -389,13 +395,14 @@ def api_clonar(pedido: PedidoClone):
         raise HTTPException(409, "Já há um clone sendo gerado.")
     _estado["clonando"] = True
     try:
-        wav = clonar(voz, frase, pedido.ferramenta)
+        wav = clonar(voz, frase, pedido.ferramenta, referencia=qual)
     except ErroClonagem as erro:
         print(f"[clonar] {erro}")
         raise HTTPException(500, "Não foi possível gerar o clone.") from erro
     finally:
         _estado["clonando"] = False
-    nome = f"Clone {FERRAMENTAS[pedido.ferramenta][0]} de {voz.codigo}: {frase[:60]}"
+    gravada = " (referência gravada)" if qual == "gravada" else ""
+    nome = f"Clone {FERRAMENTAS[pedido.ferramenta][0]} de {voz.codigo}{gravada}: {frase[:60]}"
     try:
         r = detector().analisar(wav, nome_original=nome)
     except FalaCurta as erro:
