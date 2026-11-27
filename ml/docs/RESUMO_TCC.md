@@ -5460,6 +5460,47 @@ de dados e das avaliações de robustez (`src/preprocess/codecs.py`), e as tabel
 com M4A da ASVspoof 5, são condições de canal, não formatos de envio, e ficam
 como estão.
 
+### 10.2.57 Exclusão dos clones (27/11/2026)
+
+**Por quê:** o termo de consentimento pede que os clones sejam apagados depois da
+banca. A lista foi conferida e aprovada pelo grupo antes. A exclusão é
+definitiva: não passou pela Lixeira. As vozes reais ficam, porque o termo dá
+outro prazo para elas.
+
+**O que foi apagado (caminhos em `ml/`):**
+
+| caminho | arquivos | áudios |
+|---|---|---|
+| `data/vozes/ensaio2/clone`, `ensaio2/clone_chatterbox`, `ensaio3/clone` | 33 | 30 |
+| `data/vozes/ensaio5/clone`, `clone_chatterbox`, `clone_ar`, `clone_ar_chatterbox` | 42 | 40 |
+| `data/vozes/ensaio5_referencia/` | 44 | 40 |
+| `data/vozes/teste_proprio/clone`, `clone_ar` | 21 | 20 |
+| `data/vozes/L02/clone`, `clone_chatterbox` | 22 | 20 |
+| `data/vozes/demo/` (registro de clone, sem áudio) | 1 | 0 |
+| `outputs/clones/` (aba Clonar) | 15 | 5 |
+| `outputs/clones_teste/` (inclui `investigacao/referencias`, 7 referências editadas a partir das vozes reais) | 529 | 375 |
+| `outputs/descartados/` (clones pelo ar descartados) | 11 | 11 |
+| `outputs/ao_vivo/` (3 sessões pelo microfone, logo depois de clones) | 12 | 3 |
+| `outputs/demo_propria/`: versões Griffin-Lim e WORLD e o `pareado.wav` (as 10 originais ficam) | 22 | 21 |
+| features dos ensaios: `outputs/ssl/ensaios.npz`, `ssl/ensaio5.npz`, `estat_tempo/ensaios.npz`, `dinamica/ensaios.npz` | 4 | 0 |
+| **total** | **756** | **565** |
+
+Também saíram 8 registros do Histórico da interface (5 clones e 3 sessões ao
+vivo); o banco foi compactado depois.
+
+**O que fica:** as vozes reais em `data/vozes` (151 arquivos), o
+`outputs/ssl/L02_rep.npz` (só vozes reais) e os arquivos de resultado, com scores
+e nomes de arquivo, sem áudio nem features, que são a fonte dos números deste
+resumo. Os comandos das seções 10.2.12 a 10.2.55 que leem os clones não rodam
+mais.
+
+**Cópias fora dessas pastas (conferido em 27/11/2026):** nenhum clone na Lixeira,
+no OneDrive (sem conta ligada), no Google Drive, no Git ou em backup do Windows
+(Histórico de Arquivos desligado). O Kaggle nunca foi usado. Dois clones do L05,
+enviados pela conversa com o assistente em 23/11/2026, ficam anexados a ela até
+serem apagados por lá. Cópias de sombra do Windows não foram conferidas, porque
+isso exige administrador.
+
 ### 10.3 Bases públicas que já trazem canal
 
 | base | o que traz | uso |
