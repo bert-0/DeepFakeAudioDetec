@@ -154,6 +154,10 @@ em subpastas com os nomes das etapas acima (`scripts/dados/`, `treino/`,
 - atualizar os imports (`scripts.x` vira `scripts.etapa.x`), os testes, a
   colinha e o CLAUDE.md. O RESUMO_TCC fica como está, com os caminhos da época.
 
+Atualização (27/11/2026): a mudança fica para depois da entrega final do TCC e
+começa pelas vozes, com uma pasta por pessoa em `data/vozes`
+(`docs/PLANO_PASTAS.md`).
+
 Já feito, sem mudar comando da colinha (08/11/2026): o `simular_perdas.py` saiu
 (era só um atalho para o `simular_caminho.py`), e a `resample_mono` de
 `src/capture/sources.py`, sem uso e com o `soxr` que apagava 7,6–8 kHz, também.

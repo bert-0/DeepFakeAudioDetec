@@ -69,6 +69,9 @@ A linha de raciocínio e cada script por etapa: `ml/docs/MAPA_DO_CODIGO.md`.
   fração de fala; `checagens.py` (depois de gravar: saturação, cópias, fala,
   banda, piso de ruído).
 - `docs/etica/`: rascunhos do termo de consentimento e do protocolo de gravação.
+- `data/vozes/`: as pastas misturam os códigos de outubro e os atuais; a
+  `data/vozes/L02/` é do L06. Uma pasta por pessoa só depois da entrega final do
+  TCC (`docs/PLANO_PASTAS.md`); até lá, não gravar a referência do L02 pela aba.
 - `src/data/asvspoof5.py` e `scripts/montar_recorte_asvspoof5.py`: protocolos da
   ASVspoof 5 e o recorte lido direto dos `.tar` (em `D:`, pela junção
   `ml/data/ASVspoof5`); recorte em `ml/data/ASVspoof5_recorte/`, seleção
