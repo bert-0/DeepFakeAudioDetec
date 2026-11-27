@@ -46,9 +46,10 @@ python scripts\calibrar_captura.py --config <yaml> --checkpoint <pt>
 
 Mais comandos explicados em `ml/docs/colinha/colinha.html` (PDF ao lado).
 
-**Treinos e avaliações longas quem roda é o usuário** (GTX 1650 local; Kaggle T4
-para o XLS-R). Prepare o comando, peça para ele rodar e analise o log ou a saída
-que ele colar. Não rode um treino pelo terminal da sessão.
+**Treinos e avaliações longas quem roda é o usuário**, na GTX 1650 do notebook:
+tudo rodou nela, inclusive o XLS-R (o Kaggle era plano B e nunca foi usado).
+Prepare o comando, peça para ele rodar e analise o log ou a saída que ele colar.
+Não rode um treino pelo terminal da sessão.
 
 ## Mapa do código
 
