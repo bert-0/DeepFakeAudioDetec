@@ -5447,6 +5447,19 @@ reais passa do limiar das outras 9 (53 de 59 reais certos).
   - manter o limiar único e registrar a limitação. Para a banca, o L01 e o L02 só
     com o XTTS (10.2.54).
 
+### 10.2.56 Formatos do envio: só WAV, FLAC e MP3 (27/11/2026)
+
+**Por quê:** depois da banca, o professor apontou que a aba Enviar arquivo
+aceitava sete extensões (.wav, .flac, .mp3, .m4a, .ogg, .opus, .aac), mas só
+WAV, FLAC e MP3 tinham sido testados. Decisão do grupo: aceitar só esses três.
+
+**O que mudou:** os outros formatos voltam com "Formato não aceito (.xxx). Use
+WAV, FLAC ou MP3."; a mensagem de arquivo ilegível perdeu a frase sobre M4A,
+AAC e FFmpeg. Nenhum número muda. Opus, Vorbis, MP3 e os outros codecs do aumento
+de dados e das avaliações de robustez (`src/preprocess/codecs.py`), e as tabelas
+com M4A da ASVspoof 5, são condições de canal, não formatos de envio, e ficam
+como estão.
+
 ### 10.3 Bases públicas que já trazem canal
 
 | base | o que traz | uso |

@@ -457,7 +457,7 @@ Fonte: Autoria própria, a partir dos protocolos da base (WANG et al., 2020).
 >
 > **Interface.** A interface web, feita com FastAPI e páginas renderizadas com
 > Jinja2, tem quatro abas. Em "Enviar arquivo", o usuário escolhe um áudio
-> (WAV, FLAC, MP3, M4A, OGG, Opus ou AAC, até 25 MB). Em "Resultado", vê o score
+> (WAV, FLAC ou MP3, até 25 MB). Em "Resultado", vê o score
 > médio, o limiar, a decisão (indício ou não de síntese) e um gráfico com o
 > score de cada janela ao longo do tempo, com as janelas parciais destacadas;
 > o relatório pode ser baixado em JSON. Em "Ao vivo", escolhe a fonte (som do

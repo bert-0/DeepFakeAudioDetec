@@ -46,7 +46,8 @@ from web.analise import Detector, caminho_xlsr, nome_dos_modelos, significativos
 from web.banco import Banco
 
 AQUI = Path(__file__).resolve().parent
-EXTENSOES = {".wav", ".flac", ".mp3", ".m4a", ".ogg", ".opus", ".aac"}
+# Só os formatos testados (decisão do grupo depois da banca, 27/11/2026).
+EXTENSOES = {".wav", ".flac", ".mp3"}
 TAMANHO_MAXIMO = 25 * 1024 * 1024   # 25 MB: ~2 min de WAV a 48 kHz estéreo
 
 @asynccontextmanager
@@ -131,8 +132,7 @@ async def _analisar_upload(arquivo: UploadFile):
     nome = Path(arquivo.filename or "audio").name
     ext = Path(nome).suffix.lower()
     if ext not in EXTENSOES:
-        raise HTTPException(400, f"Formato não aceito ({ext or 'sem extensão'}). "
-                                 f"Use: {', '.join(sorted(EXTENSOES))}.")
+        raise HTTPException(400, f"Formato não aceito ({ext or 'sem extensão'}). Use WAV, FLAC ou MP3.")
     conteudo = await arquivo.read()
     if len(conteudo) > TAMANHO_MAXIMO:
         raise HTTPException(413, "Arquivo maior que 25 MB.")
@@ -151,16 +151,12 @@ async def _analisar_upload(arquivo: UploadFile):
             raise HTTPException(422, "Há pouca fala no áudio para analisar.") from erro
         except (CaptureError, RuntimeError) as erro:
             print(f"[envio] {nome}: {erro!r}")   # o detalhe fica no terminal, não na tela
-            raise HTTPException(422, _mensagem_de_leitura(ext)) from erro
+            raise HTTPException(422, _mensagem_de_leitura()) from erro
     return resultado, banco().salvar(resultado, detector().modelo)
 
 
-def _mensagem_de_leitura(ext: str) -> str:
-    msg = "Não foi possível ler o áudio: o arquivo pode estar corrompido ou incompleto."
-    if ext in (".m4a", ".aac"):
-        msg += (" Arquivos M4A e AAC precisam do FFmpeg instalado no computador;"
-                " sem ele, converta para WAV ou MP3.")
-    return msg
+def _mensagem_de_leitura() -> str:
+    return "Não foi possível ler o áudio: o arquivo pode estar corrompido ou incompleto."
 
 
 @app.post("/analisar")

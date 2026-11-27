@@ -164,7 +164,7 @@ conferência e o "Sobre" são links no cabeçalho.
 
 > **Interface.** A interface web, feita com FastAPI e páginas renderizadas com
 > Jinja2, tem cinco abas. Em "Enviar arquivo", o usuário escolhe um áudio (WAV,
-> FLAC, MP3, M4A, OGG, Opus ou AAC, até 25 MB). Em "Resultado", vê o score, o
+> FLAC ou MP3, até 25 MB). Em "Resultado", vê o score, o
 > limiar, a decisão (indício ou não de síntese) e um gráfico com o score de cada
 > trecho ao longo do tempo: as frases, no modelo final, ou as janelas de 4 s, nos
 > modelos anteriores. O áudio de uma sessão ao vivo ou de um clone pode ser

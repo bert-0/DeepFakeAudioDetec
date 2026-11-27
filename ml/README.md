@@ -491,9 +491,9 @@ pip install -r web/requirements.txt
 uvicorn web.app:app --reload          # de dentro de ml/; abre em http://127.0.0.1:8000
 ```
 
-WAV, MP3, FLAC, OGG e Opus abrem direto. **M4A e AAC precisam do FFmpeg** no
-computador (no Windows: `winget install Gyan.FFmpeg`, depois reabrir o terminal);
-sem ele, a página avisa e pede outro formato. Na demonstração, prefira WAV.
+O envio aceita só WAV, FLAC e MP3, os formatos testados (decisão do grupo
+depois da banca, 27/11/2026); outro formato volta com "Formato não aceito".
+Na demonstração, prefira WAV.
 
 O modelo final é o padrão (desde 09/11/2026): com o limiar calibrado em
 `outputs/limiar_xlsr/limiar.json` (do `scripts/limiar_xlsr.py`), basta

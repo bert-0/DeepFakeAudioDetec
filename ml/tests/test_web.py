@@ -326,14 +326,24 @@ def test_lista_de_dispositivos_nao_quebra_sem_placa_de_som(cliente):
 
 
 def test_arquivo_ilegivel_volta_para_o_envio_com_frase_legivel(cliente):
-    r = cliente.post("/analisar", files={"arquivo": ("gravacao.m4a", b"isto nao e audio", "audio/mp4")})
+    r = cliente.post("/analisar", files={"arquivo": ("gravacao.mp3", b"isto nao e audio", "audio/mpeg")})
     assert r.status_code == 422 and "text/html" in r.headers["content-type"]
-    assert "Não foi possível ler o áudio" in r.text and "FFmpeg" in r.text
-    assert "Temp" not in r.text and "envio.m4a" not in r.text and '{"detail"' not in r.text
+    assert "Não foi possível ler o áudio" in r.text and "FFmpeg" not in r.text
+    assert "Temp" not in r.text and "envio.mp3" not in r.text and '{"detail"' not in r.text
     assert 'action="/analisar"' in r.text, "a página de envio volta, pronta para outra tentativa"
 
     r = cliente.post("/analisar", files={"arquivo": ("voz.txt", b"x", "text/plain")})
     assert r.status_code == 400 and "Formato não aceito" in r.text
+
+
+def test_envio_aceita_so_os_formatos_testados(cliente):
+    """Só WAV, FLAC e MP3 foram testados (decisão do grupo depois da banca)."""
+    for ext in (".m4a", ".ogg", ".opus", ".aac"):
+        r = cliente.post("/analisar", files={"arquivo": (f"voz{ext}", b"qualquer coisa", "audio/mpeg")})
+        assert r.status_code == 400, ext
+        assert f"Formato não aceito ({ext}). Use WAV, FLAC ou MP3." in r.text
+    pagina = cliente.get("/").text
+    assert 'accept=".flac,.mp3,.wav"' in pagina and "WAV · FLAC · MP3" in pagina
 
 
 def test_relatorio_baixa_com_qualquer_nome(cliente, tmp_path):
