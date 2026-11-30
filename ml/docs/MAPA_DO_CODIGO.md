@@ -128,6 +128,10 @@ janelas de 4 s com passo de 2 s no áudio todo, pesadas pela fração de fala
   `estudo_dinamica.py`, `estudo_estatisticas_tempo.py`, `estudo_surpresa.py`,
   `estudo_corte_fala.py`.
 
+**Documentação**
+- `medir_autoria_ia.py`: quantas linhas de código o assistente escreveu, pelos
+  registros do Claude Code deste computador (§10.2.58).
+
 ## Onde mexer para...
 
 | tarefa | arquivo |

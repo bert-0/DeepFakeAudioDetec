@@ -5501,6 +5501,111 @@ enviados pela conversa com o assistente em 23/11/2026, ficam anexados a ela até
 serem apagados por lá. Cópias de sombra do Windows não foram conferidas, porque
 isso exige administrador.
 
+### 10.2.58 Quanto do código o assistente escreveu (30/11/2026)
+
+**Por quê:** o professor pediu que o percentual de código feito com IA tenha
+método e limitações. O texto dizia "60% a 65%", sem método.
+
+**Método (combinado antes do resultado;** `scripts/medir_autoria_ia.py`**):**
+1. Para cada arquivo, junta o texto novo de cada chamada de Write, Edit e
+   MultiEdit nos registros do Claude Code deste computador
+   (`~/.claude/projects`). Chamada com erro ou sem resultado não conta.
+2. Percorre o código do commit em `ml/src`, `ml/scripts`, `ml/web` e `ml/tests`
+   (.py, .html, .css, .js e .yaml), sem as linhas em branco e sem as que têm
+   menos de 8 caracteres fora os espaços.
+3. Uma linha é do assistente se aparece, igual depois de tirar os espaços das
+   pontas, no texto que ele escreveu para aquele arquivo.
+
+"Só novas" é uma conferência mais rigorosa: das linhas do texto novo, só contam
+as que não existiam antes da chamada. O commit medido é o `4e11936`, o citado no
+TCC, para o próprio script não entrar na conta.
+
+```powershell
+python scripts\medir_autoria_ia.py --commit 4e11936 --conferir-git --saida outputs\autoria_ia.json
+```
+
+**Registros:** 1 sessão, de 02/10/2026 às 22:03 (horário de Brasília) até
+30/11/2026. Até a medida, 698 chamadas escreveram no repositório (115 de Write,
+583 de Edit e nenhuma de MultiEdit); 1 com erro ficou fora.
+
+| pasta | arquivos | linhas consideradas | do assistente | % | só novas | % |
+|---|---|---|---|---|---|---|
+| ml/src | 44 | 3.925 | 1.248 | 31,8% | 1.153 | 29,4% |
+| ml/scripts | 56 | 9.216 | 5.375 | 58,3% | 5.321 | 57,7% |
+| ml/web | 18 | 2.125 | 984 | 46,3% | 804 | 37,8% |
+| ml/tests | 96 | 10.234 | 3.736 | 36,5% | 3.692 | 36,1% |
+| **total sem os testes** | 118 | 15.266 | 7.607 | **49,8%** | 7.278 | 47,7% |
+| **total com os testes** | 214 | 25.500 | 11.343 | **44,5%** | 10.970 | 43,0% |
+
+**Conferência pelo Git (fora do método, feita depois do resultado).** Cada linha
+é cruzada com o último commit que mexeu nela (`git blame`) e com os comandos de
+terminal do assistente que deram certo. As sessões na web fazem o commit com o
+autor "Claude"; as deste computador, com a conta do grupo e o crédito ao Claude
+no `Co-Authored-By`. Até o `4e11936` são 353 commits: 150 com o autor "Claude",
+201 com o crédito e 2 sem menção (os merges dos pull requests 3 e 4).
+
+| último commit da linha | linhas | % | pelo método | só no terminal | sem registro aqui |
+|---|---|---|---|---|---|
+| **total sem os testes** | 15.266 | | | | |
+| autor "Claude" (sessões na web) | 6.437 | 42,2% | 234 | 400 | 5.803 |
+| conta do grupo, com crédito ao Claude | 8.829 | 57,8% | 7.373 | 657 | 799 |
+| sem menção ao Claude | 0 | 0,0% | 0 | 0 | 0 |
+| **total com os testes** | 25.500 | | | | |
+| autor "Claude" (sessões na web) | 11.511 | 45,1% | 271 | 965 | 10.275 |
+| conta do grupo, com crédito ao Claude | 13.989 | 54,9% | 11.072 | 1.802 | 1.115 |
+| sem menção ao Claude | 0 | 0,0% | 0 | 0 | 0 |
+
+**Leitura:**
+- **O resultado mede só o que está nos registros deste computador. Não é o
+  percentual de código feito com IA.** Das 14.157 linhas não atribuídas (com os
+  testes), 11.240 (79,4%) têm como último commit um das sessões na web, que não
+  ficam aqui.
+- **Na prática, é um limite inferior, com folga; formalmente, não é garantido.**
+  O que falta nos registros puxa o número para baixo. Linhas iguais e linhas
+  vizinhas repetidas nos Edits puxam para cima. O tamanho exato disso não dá
+  para medir, mas os sinais são pequenos: "só novas" tira 2,2 pp sem os testes e
+  1,5 pp com eles, e o método atribui 271 das 11.511 linhas das sessões na web
+  (2,4%).
+- Somando as linhas atribuídas e as que têm como último commit um de autor
+  "Claude", são 13.810 de 15.266 sem os testes (90,5%) e 22.583 de 25.500 com
+  eles (88,6%). Também não é uma medida exata: o autor do commit diz quem fez o
+  commit, não quem escreveu cada linha, e uma linha do grupo num commit desses
+  entraria na conta.
+- Nenhuma linha tem como último commit um sem menção ao Claude. O crédito no
+  commit não prova quem escreveu a linha, e o Git não separa as linhas que o
+  grupo escreveu dentro desses commits.
+- **Nenhuma das duas contas sustenta "60% a 65%".**
+
+**Limitações:**
+- **Sessões apagadas:** o `cleanupPeriodDays` não está definido, e vale o padrão
+  do Claude Code, que apaga sessões sem uso há mais de 30 dias. Não dá para
+  provar que nenhuma foi apagada, mas não há sinal disso: o primeiro commit local
+  com crédito (02/10/2026, 22:24) é posterior ao início do registro (22:03), e o
+  último com o autor "Claude" é de 21:47 do mesmo dia. Uma sessão sem commit
+  passaria despercebida.
+- **Sessões na web:** 134 dos 150 commits de autor "Claude" trazem o link de uma
+  de duas sessões (104 e 30 commits); os outros 16 não trazem link. O histórico
+  começa em 08/06/2026, quase quatro meses antes do registro local.
+- **Conversas no claude.ai:** não ficam neste computador nem deixam marca no
+  Git. Código copiado de lá não dá para medir.
+- **Terminal:** o método não lê o que o assistente escreveu por comando. Das
+  2.917 linhas não atribuídas dos commits locais (com os testes), 1.802 (61,8%)
+  aparecem iguais nesses comandos. Parte é coincidência: o mesmo acontece com 965
+  das 11.240 linhas não atribuídas das sessões na web (8,6%).
+- **Trechos editados depois:** uma linha do assistente que o grupo mudou deixa de
+  ser igual e sai da conta. O mesmo vale para a troca de um trecho no meio de uma
+  linha e para um arquivo renomeado (houve 1 nas quatro pastas).
+- **Linhas iguais de pessoas diferentes:** a comparação é por arquivo, mas uma
+  linha comum (um `import`, um `return`) escrita pelo grupo conta como do
+  assistente, se ele também a escreveu naquele arquivo.
+- **Escopo:** ficam fora os 4 scripts da raiz de `ml/`, os 23 YAML de
+  `ml/configs/`, o workflow do CI e o HTML da colinha.
+- **Linha não é autoria intelectual:** a conta não mede quem decidiu, especificou
+  ou revisou o código.
+- **Reprodução:** os registros têm as conversas e não vão para o repositório. Só
+  este computador refaz a conta, enquanto eles existirem. As contagens ficam em
+  `outputs/autoria_ia.json`, fora do Git; o script e o teste estão no Git.
+
 ### 10.3 Bases públicas que já trazem canal
 
 | base | o que traz | uso |
