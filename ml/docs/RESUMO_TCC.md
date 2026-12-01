@@ -5606,6 +5606,57 @@ no `Co-Authored-By`. Até o `4e11936` são 353 commits: 150 com o autor "Claude"
   este computador refaz a conta, enquanto eles existirem. As contagens ficam em
   `outputs/autoria_ia.json`, fora do Git; o script e o teste estão no Git.
 
+### 10.2.59 A cabeça do modelo final com cinco sementes (critério combinado antes de rodar)
+
+**Por quê (30/11/2026):** o professor recomendou repetir experimentos com
+sementes diferentes. O grupo decidiu fazer isso só com a cabeça do modelo final
+(`xlsr_congelado_itw`, 10.2.49). É uma exceção à regra de congelamento, decidida
+pelo grupo; nenhum outro experimento novo.
+
+**Treino:** o mesmo do 10.2.49, pelo mesmo código (`treinar`, em
+`scripts/xlsr_congelado.py`, sem mudança desde então): hiperparâmetros, parada,
+seis domínios e seis devs na mesma ordem. Só a semente muda
+(`scripts/sementes_xlsr.py`).
+- **Sementes:** a original, **42** (o padrão da função `treinar`), e as quatro
+  seguintes: 43, 44, 45 e 46.
+- **O que ela sorteia:** os pesos iniciais, o dropout e a ordem dos lotes. As
+  amostras, as divisões (semente 42) e as representações do XLS-R são as mesmas.
+  A variação medida é só a do treino da cabeça, não a das amostras nem a do
+  XLS-R, que está congelado.
+- **Dados:** as representações de treino, dev e réguas públicas são as de outubro
+  (`outputs/ssl/`), anteriores ao treino do 10.2.49. Nenhuma foi extraída de novo.
+- **Saída:** `checkpoints/xlsr_congelado_itw_s<semente>.pt`. O
+  `xlsr_congelado_itw.pt` continua sendo o modelo final, **seja qual for o
+  resultado**: escolher a melhor semente pelas réguas seria calibrar no teste.
+
+**Réguas:** as cinco públicas. As do ensaio 5 ficam de fora, porque as
+representações delas foram apagadas com os clones (10.2.57). A "2019 LA" é a de
+sempre (10.2.43): 1.000 arquivos da partição de treino da 2019 LA (400 reais e
+600 falsos, ataques A01 a A06), e não o eval oficial.
+
+**Critério (no commit antes de rodar):** o resultado do modelo final se mantém
+se, em **cada** régua:
+- a AUC média das cinco sementes for maior ou igual ao mínimo da régua; e
+- o desvio-padrão da AUC (amostral, n − 1) for menor que 0,01.
+
+Quando as seções têm mínimos diferentes para a mesma régua, vale o mais exigente:
+
+| régua | mínimos registrados | vale |
+|---|---|---|
+| eval da ASVspoof 5 | 0,95 (10.2.43) e 0,955 (10.2.49) | 0,955 |
+| 2019 LA | 0,95 (10.2.43) e 0,954 (10.2.49) | 0,954 |
+| BRSpeech-DF, teste | 0,90 (10.2.43) e 0,901 (10.2.49) | 0,901 |
+| ReplayDF, 44 montagens | 0,85 (10.2.43) e 0,948 (10.2.49) | 0,948 |
+| In-the-Wild, 16 pessoas | 0,85 (10.2.48, na base inteira e com a outra cabeça) e 0,92 (10.2.49) | 0,92 |
+
+**Descritivo, fora do critério:**
+- o EER em cada régua;
+- média, desvio-padrão, mínimo e máximo da AUC e do EER, comparados com o
+  checkpoint atual;
+- se a semente 42 repete o checkpoint atual.
+
+**Se não passar:** entra como negativo, com a régua que falhou.
+
 ### 10.3 Bases públicas que já trazem canal
 
 | base | o que traz | uso |

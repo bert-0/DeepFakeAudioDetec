@@ -89,6 +89,7 @@ janelas de 4 s com passo de 2 s no áudio todo, pesadas pela fração de fala
 
 **Treino**
 - `xlsr_congelado.py`: o modelo final (treinar e avaliar a cabeça).
+- `sementes_xlsr.py`: o mesmo treino da cabeça com cinco sementes (§10.2.59).
 - `destilacao.py`, `destilacao_multi.py`, `combinar_detector_aluno.py`: os
   pilotos de destilação (critérios não atingidos, §10.2.37 a §10.2.41).
 
