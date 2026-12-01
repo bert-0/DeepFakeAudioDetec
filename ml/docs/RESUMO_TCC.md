@@ -5657,6 +5657,101 @@ Quando as seções têm mínimos diferentes para a mesma régua, vale o mais exi
 
 **Se não passar:** entra como negativo, com a régua que falhou.
 
+**Execução (30/11/2026, pelo usuário, na GTX 1650):**
+`python scripts\sementes_xlsr.py`, depois do commit do critério (`6760744`,
+22:00). O primeiro checkpoint saiu às 22:03 e o resultado, às 22:10
+(`outputs/xlsr_sementes.json`).
+- **A semente 42 repetiu o checkpoint atual:** diferença 0 em todos os scores das
+  cinco réguas, e o histórico do treino é idêntico. O checkpoint atual,
+  reavaliado, dá a mesma AUC de outubro.
+- O `xlsr_congelado_itw.pt` não mudou (sha256 `e251a0fdc66169d3…`, antes e
+  depois).
+
+| semente | época escolhida | épocas rodadas | perda média nos devs | camadas mais pesadas |
+|---|---|---|---|---|
+| 42 (a original) | 19 | 27 | 0,1564 | 6, 5, 4, 10, 18 |
+| 43 | 14 | 22 | 0,1566 | 5, 6, 4, 18, 10 |
+| 44 | 15 | 23 | 0,1642 | 5, 6, 4, 19, 10 |
+| 45 | 4 | 12 | 0,1589 | 5, 6, 7, 4, 10 |
+| 46 | 12 | 20 | 0,1519 | 5, 6, 4, 7, 10 |
+
+**Resultado.** AUC das cinco sementes, contra o checkpoint atual:
+
+| régua | atual | média | desvio-padrão | mínimo | máximo | critério | passou |
+|---|---|---|---|---|---|---|---|
+| eval da ASVspoof 5 | 0,9754 | 0,9743 | 0,0020 | 0,9728 | 0,9775 | ≥ 0,955 | sim |
+| 2019 LA | 0,9671 | 0,9723 | 0,0076 | 0,9671 | 0,9855 | ≥ 0,954 | sim |
+| BRSpeech-DF, teste | 0,9312 | 0,9238 | **0,0144** | 0,8982 | 0,9330 | ≥ 0,901 | **não** |
+| ReplayDF, 44 montagens | 0,9769 | 0,9732 | 0,0062 | 0,9623 | 0,9769 | ≥ 0,948 | sim |
+| In-the-Wild, 16 pessoas | 0,9565 | 0,9547 | 0,0018 | 0,9523 | 0,9565 | ≥ 0,920 | sim |
+
+EER (%) das cinco sementes (descritivo; o desvio está em pontos percentuais):
+
+| régua | atual | média | desvio-padrão | mínimo | máximo |
+|---|---|---|---|---|---|
+| eval da ASVspoof 5 | 7,27 | 7,41 | 0,59 | 6,45 | 7,91 |
+| 2019 LA | 9,50 | 8,56 | 1,82 | 5,50 | 10,00 |
+| BRSpeech-DF, teste | 15,01 | 15,62 | 1,74 | 14,40 | 18,70 |
+| ReplayDF, 44 montagens | 7,05 | 7,59 | 0,95 | 6,82 | 9,09 |
+| In-the-Wild, 16 pessoas | 7,18 | 7,52 | 0,27 | 7,18 | 7,88 |
+
+Cada semente, AUC:
+
+| régua | 42 | 43 | 44 | 45 | 46 |
+|---|---|---|---|---|---|
+| eval da ASVspoof 5 | 0,9754 | 0,9728 | 0,9729 | 0,9775 | 0,9731 |
+| 2019 LA | 0,9671 | 0,9686 | 0,9681 | 0,9855 | 0,9723 |
+| BRSpeech-DF, teste | 0,9312 | 0,9330 | 0,9270 | 0,8982 | 0,9294 |
+| ReplayDF, 44 montagens | 0,9769 | 0,9745 | 0,9768 | 0,9623 | 0,9757 |
+| In-the-Wild, 16 pessoas | 0,9565 | 0,9558 | 0,9534 | 0,9523 | 0,9557 |
+
+Cada semente, EER (%):
+
+| régua | 42 | 43 | 44 | 45 | 46 |
+|---|---|---|---|---|---|
+| eval da ASVspoof 5 | 7,27 | 7,81 | 7,91 | 6,45 | 7,60 |
+| 2019 LA | 9,50 | 9,50 | 10,00 | 5,50 | 8,29 |
+| BRSpeech-DF, teste | 15,01 | 14,40 | 15,08 | 18,70 | 14,93 |
+| ReplayDF, 44 montagens | 7,05 | 7,05 | 6,82 | 9,09 | 7,95 |
+| In-the-Wild, 16 pessoas | 7,18 | 7,32 | 7,60 | 7,60 | 7,88 |
+
+**Critério: não passou.** Falha o BRSpeech-DF: a AUC média (0,9238) fica acima do
+mínimo (0,901), mas o desvio-padrão (0,0144) não é menor que 0,01. As outras
+quatro réguas cumprem as duas condições.
+
+**Leitura:**
+1. **Pelo critério combinado, o resultado do modelo final não se mantém com
+   outras sementes.** O que falha é a estabilidade no BRSpeech-DF, a única régua
+   em português. A média fica acima do mínimo nas cinco réguas.
+2. **A semente 45 é a que mais se afasta, nos dois sentidos.**
+   - Cai no BRSpeech-DF (0,8982, abaixo do mínimo de 0,901) e no ReplayDF
+     (0,9623). Tem a maior AUC das cinco no eval da ASVspoof 5 (0,9775) e na 2019
+     LA (0,9855).
+   - A época escolhida foi a 4; nas outras sementes, da 12 à 19. Nela, a perda
+     era maior no dev do BRSpeech-DF (0,189, contra 0,123 a 0,136 nas outras) e
+     no do ReplayDF (0,193, contra 0,122 a 0,149), e menor no da ASVspoof 5
+     (0,053, contra 0,063 a 0,100) e no das salas (0,429, contra 0,462 a 0,526).
+     A perda média (0,1589) fica entre as das outras: um domínio compensa o outro.
+   - Isso descreve o que aconteceu, sem provar a causa. Nenhuma semente foi
+     descartada, e o critério vale para as cinco.
+3. **Os números do modelo final são os da semente 42, acima da média em quatro
+   das cinco réguas.**
+   - A diferença vai de 0,0011 (ASVspoof 5) a 0,0074 (BRSpeech-DF). No ReplayDF e
+     no In-the-Wild, a 42 tem a maior AUC das cinco; na 2019 LA, a menor (0,0052
+     abaixo da média).
+   - A 42 já era a semente do projeto antes destes treinos e não foi escolhida
+     por esses valores. Mesmo assim, o texto deve trazer a média e o desvio das
+     cinco ao lado do número dela.
+4. **O modelo final continua o mesmo**, como combinado antes de rodar.
+
+**Limitações:**
+- São só cinco sementes: o desvio-padrão estimado com cinco valores é incerto.
+- A conta mede só o treino da cabeça. A variação das amostras, das divisões e do
+  XLS-R não entra.
+- O ensaio 5, os limiares, a demonstração e as condições de acerto do 10.2.49
+  (falsos pegos e reais certos no In-the-Wild) não foram medidos com as outras
+  sementes.
+
 ### 10.3 Bases públicas que já trazem canal
 
 | base | o que traz | uso |

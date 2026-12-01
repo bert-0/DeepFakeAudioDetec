@@ -117,8 +117,22 @@ O texto do TCC só fala das pessoas de outubro, então a troca é global:
 **Atual:** "As três sementes previstas no plano para os modelos finalistas não
 foram rodadas. \[PENDENTE: confirmar.\]"
 
-**Novo:** apagar só a marca. Confirmado: nenhum modelo do quarto incremento foi
-treinado com mais de uma semente.
+**Novo (30/11/2026; antes, era só apagar a marca):** depois da banca, a cabeça do
+modelo final foi treinada com cinco sementes, e o critério não foi atingido.
+Trocar o item inteiro por:
+
+> • **Sementes no quarto incremento.** As três sementes previstas no plano para
+> os modelos finalistas não foram rodadas. Só a cabeça do modelo final foi
+> treinada com cinco sementes, com o critério fixado antes: em cada uma das cinco
+> bases públicas de avaliação, AUC média igual ou superior ao mínimo e
+> desvio-padrão menor que 0,01. O critério não foi atingido. A média ficou acima
+> do mínimo nas cinco bases, mas, no BRSpeech-DF, o desvio-padrão foi de 0,0144,
+> e uma das sementes ficou abaixo do mínimo (0,898 contra 0,901). Os resultados
+> do modelo final são os da semente 42, acima da média das cinco em quatro bases.
+> A repetição mede só o treino da cabeça: as amostras, as divisões e as
+> representações do XLS-R foram as mesmas.
+
+<!-- RESUMO_TCC §10.2.59 -->
 
 ### 2.2 Seção 7.1, licença do BUT ReverbDB
 
